@@ -75,6 +75,25 @@ nav button.on{background:var(--bg);color:var(--acc)}
 .cell.sel{background:var(--acc);color:#fff}
 .dots{display:flex;gap:2px;flex-wrap:wrap;justify-content:center;margin-top:auto;padding-bottom:3px}
 .dots i{width:7px;height:7px;border-radius:50%;background:var(--cc)}
+.qty{display:flex;align-items:center;gap:6px;flex:none}
+.qty button{width:28px;height:28px;border-radius:50%;background:var(--bg);border:1.5px solid var(--line);color:var(--ink);font-size:16px;line-height:1;padding:0}
+.qty button:disabled{opacity:.35}
+.qty span{min-width:18px;text-align:center;font-weight:700}
+nav button.mid{flex:0 0 64px;height:52px;align-self:center;margin:0 4px;padding:0;background:color-mix(in srgb,var(--acc) 22%,var(--card));border:2px solid var(--acc);border-radius:16px;color:var(--acc)}
+nav button.mid span{position:relative;display:inline-block;font-size:24px;line-height:1}
+nav button.mid span i{position:absolute;right:-9px;top:-8px;font-style:normal;background:var(--acc);color:#fff;border-radius:50%;width:16px;height:16px;font-size:13px;line-height:16px;font-weight:700;text-align:center}
+#nview,#ncomp{position:fixed;inset:0;background:rgba(30,20,12,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:40;overflow:auto}
+.paper{width:100%;max-width:420px;background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.paper .nh{font-family:Fraunces,Georgia,serif;font-size:20px;text-align:center}
+.paper small{text-align:center;color:var(--soft)}
+#ntext{white-space:pre-wrap;word-break:break-word;font-size:17px;line-height:1.4}
+#nimg{width:100%;border-radius:12px;background:#fffdf7;display:none}
+#ntxt{font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:14px;padding:12px;width:100%;resize:none;height:90px}
+#ncv{width:100%;aspect-ratio:600/340;border:1.5px solid var(--line);border-radius:12px;touch-action:none;background:#fffdf7}
+.paper .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#ncolors button{width:28px;height:28px;border-radius:50%;border:3px solid var(--card);margin-right:6px;padding:0}
+#ncolors button.on{outline:2px solid var(--acc)}
+#nerr{color:var(--c-importante);font-size:13px;text-align:center;min-height:0}
 .acc{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:0 14px;margin-bottom:8px}
 .acc summary{padding:14px 0;font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
 .acc summary::-webkit-details-marker{display:none}
@@ -127,6 +146,15 @@ nav button.on{background:var(--bg);color:var(--acc)}
 <nav id="nav"></nav>
 </div>
 
+<div id="nview"><div class="paper"><div class="nh">💌 Una nota para ti</div><div id="ntext"></div><img id="nimg" alt=""><button class="btn" id="nok" type="button">Leída ✓</button><small>Esta nota solo se ve una vez</small></div></div>
+<div id="ncomp"><div class="paper">
+<div class="nh">✉️ Escribe una nota</div>
+<textarea id="ntxt" maxlength="300" placeholder="Escribe algo bonito…"></textarea>
+<canvas id="ncv" width="600" height="340"></canvas>
+<div class="row"><span id="ncolors"><button type="button" class="on" data-c="#4a3a2e" style="background:#4a3a2e"></button><button type="button" data-c="#b5483c" style="background:#b5483c"></button><button type="button" data-c="#7d8f5c" style="background:#7d8f5c"></button><button type="button" data-c="#5f8fa8" style="background:#5f8fa8"></button><button type="button" data-c="#c47a8a" style="background:#c47a8a"></button></span><button class="clear" id="nclr" type="button" style="margin:0">Borrar dibujo</button></div>
+<div id="nerr"></div>
+<div class="row"><button class="clear" id="ncancel" type="button" style="margin:0">Cancelar</button><button class="btn" id="nsend" type="button">Enviar ✉️</button></div>
+</div></div>
 <script>
 /* ====== PEGA AQUÍ TUS DATOS DE SUPABASE (Project Settings → API) ====== */
 const SUPABASE_URL="https://gvxgplklromnkckvgtjn.supabase.co";
@@ -137,7 +165,7 @@ const $=id=>document.getElementById(id);
 const TABS={
  compra:{i:"🧺",n:"Compra",t:"Lista de compra",s:"Lo que nos falta en casa",p:"Leche, pan, tomates…"},
  casa:{i:"🏡",n:"Tareas",t:"Tareas",s:"Pequeñas tareas, juntas",p:"Regar las plantas, poner lavadora…"},
- planes:{i:"🫂",n:"Planes",t:"Nuestros planes",s:"Lo que viene, con fecha",p:"Cena con amigas, escapada…"},
+ planes:{i:"🗓️",n:"Planes",t:"Nuestros planes",s:"Lo que viene, con fecha",p:"Cena con amigas, escapada…"},
  cuentas:{i:"💳",n:"Cuentas",t:"Cuentas compartidas",s:"QRs y tarjetas de las tiendas",p:"Título (Mercadona, Carrefour…)"}
 };
 const CATS={amigos:"Amigos",importante:"Médico y trámites",familia:"Familia",pareja:"Nosotras",alba:"Alba",anna:"Anna",otros:"Otros"};
@@ -182,7 +210,11 @@ function isOther(x){return !!x.autor&&x.autor!==myId}
 
 /* ---------- construir controles ---------- */
 const nav=$("nav");
-for(const k in TABS){const b=document.createElement("button");b.dataset.k=k;b.innerHTML="<span>"+TABS[k].i+"</span>"+TABS[k].n;b.onclick=()=>{tab=k;draw()};nav.appendChild(b)}
+let navN=0;
+for(const k in TABS){
+ const b=document.createElement("button");b.dataset.k=k;b.innerHTML="<span>"+TABS[k].i+"</span>"+TABS[k].n;b.onclick=()=>{tab=k;draw()};nav.appendChild(b);
+ if(++navN===2){const m=document.createElement("button");m.className="mid";m.innerHTML="<span>✉️<i>+</i></span>";m.setAttribute("aria-label","Enviar nota");m.onclick=()=>openComp();nav.appendChild(m)}
+}
 for(const k in VIEWS){const b=document.createElement("button");b.dataset.k=k;b.textContent=VIEWS[k];b.onclick=()=>{view=k;draw()};$("seg").appendChild(b)}
 for(const k in CATS){const b=document.createElement("button");b.type="button";b.className="cat";b.dataset.k=k;b.style.setProperty("--cc","var(--c-"+k+")");b.innerHTML="<i></i>"+CATS[k];b.onclick=()=>{cat=k;draw()};$("cats").appendChild(b)}
 for(const k in WHO){const b=document.createElement("button");b.type="button";b.className="cat";b.dataset.k=k;b.style.setProperty("--cc",k==="cualquiera"?"var(--acc2)":"var(--c-"+k+")");b.innerHTML="<i></i>"+WHO[k];b.onclick=()=>{who=k;draw()};$("whos").appendChild(b)}
@@ -201,7 +233,19 @@ function row(x,showDate){
  if(x.type==="casa"){const w=document.createElement("span");w.className="date";w.textContent="👤 "+WHO[WHO[x.who]?x.who:"cualquiera"];t.appendChild(w)}
  t.appendChild(document.createTextNode(x.text));
  const d=document.createElement("button");d.className="del";d.textContent="×";d.onclick=()=>remove(x);
- r.append(c,t,d);return r;
+ if(x.type==="compra"){
+  const q=document.createElement("div");q.className="qty";
+  const n=x.qty||1;
+  if(x.done){if(n>1){const s2=document.createElement("span");s2.textContent="×"+n;q.appendChild(s2)}}
+  else{
+   const m=document.createElement("button");m.textContent="−";m.disabled=n<=1;m.onclick=()=>save(x,{qty:n-1});
+   const s2=document.createElement("span");s2.textContent=n;
+   const pl=document.createElement("button");pl.textContent="+";pl.onclick=()=>save(x,{qty:n+1});
+   q.append(m,s2,pl);
+  }
+  r.append(c,t,q,d);
+ }else r.append(c,t,d);
+ return r;
 }
 function empty(box,m){const e=document.createElement("div");e.className="empty";e.textContent=m||"Todo tranquilo por aquí ☕";box.appendChild(e)}
 function pn(box,label,prev,next){
@@ -223,7 +267,7 @@ function drawCuentas(box,l){
   d.appendChild(b);box.appendChild(d);
  });
 }
-function renderBell(){const n=items.filter(x=>isOther(x)&&x.ts>lastSeen).length,b=$("bn");b.textContent=n;b.style.display=n?"flex":"none"}
+function renderBell(){const n=items.filter(x=>isOther(x)&&x.type!=="nota"&&x.ts>lastSeen).length,b=$("bn");b.textContent=n;b.style.display=n?"flex":"none"}
 
 function draw(){
  const T=TABS[tab],P=tab==="planes";
@@ -308,7 +352,7 @@ function draw(){
 async function load(){
  const {data,error}=await sb.from("items").select("*");
  if(error){note("No se pudo cargar: "+error.message);return}
- items=data;draw();
+ items=data;draw();showNotes();
 }
 async function save(x,p){
  Object.assign(x,p);draw();
@@ -354,7 +398,7 @@ async function add(){
  const x={id:uid(),type:tab,text:v,done:false,ts:Date.now(),autor:myId};
  if(tab==="planes"){x.date=$("dt").value||(view==="mes"?sel:null);x.cat=cat}
  if(tab==="casa")x.who=who;
- if(tab==="compra"){x.shop=$("shop").value;x.bag=guess(v)||"seco"}
+ if(tab==="compra"){x.shop=$("shop").value;x.bag=guess(v)||"seco";x.qty=1}
  $("in").value="";$("dt").value="";
  await insertItem(x);
  $("in").focus();
@@ -370,7 +414,7 @@ $("bell").onclick=()=>{
  const p=$("pnl");
  if(p.style.display==="block"){p.style.display="none";return}
  p.textContent="";
- const l=items.filter(isOther).sort((a,b)=>b.ts-a.ts).slice(0,10);
+ const l=items.filter(x=>isOther(x)&&x.type!=="nota").sort((a,b)=>b.ts-a.ts).slice(0,10);
  const h=document.createElement("p");h.style.fontWeight="700";h.textContent="🔔 Novedades";p.appendChild(h);
  if(!l.length){const q=document.createElement("p");q.textContent="Aún no hay novedades";p.appendChild(q)}
  l.forEach(x=>{const q=document.createElement("p");q.textContent=(x.ts>lastSeen?"• ":"")+(TABS[x.type]||{n:""}).n+": "+x.text;p.appendChild(q)});
@@ -380,11 +424,52 @@ $("bell").onclick=()=>{
  renderBell();
 };
 
+/* ---------- notitas ---------- */
+let noteOpen=false,drawn=false,drawing=false,pen="#4a3a2e",lx=0,ly=0;
+const cv=$("ncv"),cx=cv.getContext?cv.getContext("2d"):null;
+function clearCv(){if(!cx)return;cx.fillStyle="#fffdf7";cx.fillRect(0,0,cv.width,cv.height);drawn=false}
+clearCv();
+function pos(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]}
+cv.addEventListener("pointerdown",e=>{
+ e.preventDefault();drawing=true;try{cv.setPointerCapture(e.pointerId)}catch(x){}
+ [lx,ly]=pos(e);cx.strokeStyle=pen;cx.lineWidth=5;cx.lineCap="round";cx.lineJoin="round";
+ cx.beginPath();cx.moveTo(lx,ly);cx.lineTo(lx+0.1,ly+0.1);cx.stroke();drawn=true;
+});
+cv.addEventListener("pointermove",e=>{
+ if(!drawing)return;e.preventDefault();
+ const[x,y]=pos(e);cx.beginPath();cx.moveTo(lx,ly);cx.lineTo(x,y);cx.stroke();lx=x;ly=y;
+});
+["pointerup","pointercancel","pointerleave"].forEach(ev=>cv.addEventListener(ev,()=>{drawing=false}));
+document.querySelectorAll("#ncolors button").forEach(b=>b.onclick=()=>{pen=b.dataset.c;document.querySelectorAll("#ncolors button").forEach(o=>o.classList.toggle("on",o===b))});
+$("nclr").onclick=clearCv;
+function openComp(){$("ntxt").value="";$("nerr").textContent="";clearCv();$("ncomp").style.display="flex"}
+function closeComp(){$("ncomp").style.display="none"}
+$("ncancel").onclick=closeComp;
+$("nsend").onclick=async()=>{
+ const t=$("ntxt").value.trim();
+ if(!t&&!drawn){$("nerr").textContent="Escribe algo o dibuja algo ✏️";return}
+ const b=$("nsend");b.disabled=true;
+ const ok=await insertItem({id:uid(),type:"nota",text:t,done:false,ts:Date.now(),autor:myId,img:drawn?cv.toDataURL("image/jpeg",0.8):null});
+ b.disabled=false;
+ if(ok){closeComp();toast("💌 Nota enviada")}else $("nerr").textContent="No se pudo enviar, prueba otra vez";
+};
+function showNotes(){
+ if(noteOpen||!myId)return;
+ const n=items.filter(x=>x.type==="nota"&&isOther(x)).sort((a,b)=>a.ts-b.ts)[0];
+ if(!n)return;
+ noteOpen=true;
+ $("ntext").textContent=n.text||"";$("ntext").style.display=n.text?"block":"none";
+ const im=$("nimg");
+ if(n.img&&n.img.startsWith("data:image/")){im.src=n.img;im.style.display="block"}else{im.removeAttribute("src");im.style.display="none"}
+ $("nview").style.display="flex";
+ $("nok").onclick=()=>{$("nview").style.display="none";noteOpen=false;remove(n);setTimeout(showNotes,150)};
+}
+
 /* ---------- tiempo real ---------- */
 function onChange(p){
  if(p.eventType==="INSERT"){
   const x=p.new;
-  if(!items.some(y=>y.id===x.id)){items.push(x);if(isOther(x)){toast("💌 Nuevo en "+(TABS[x.type]||{t:"la lista"}).t+": "+x.text);ring()}}
+  if(!items.some(y=>y.id===x.id)){items.push(x);if(isOther(x)){if(x.type==="nota")showNotes();else{toast("💌 Nuevo en "+(TABS[x.type]||{t:"la lista"}).t+": "+x.text);ring()}}}
  }else if(p.eventType==="UPDATE"){
   const i=items.findIndex(y=>y.id===p.new.id);
   if(i>=0)items[i]=Object.assign({},items[i],p.new);else items.push(p.new);
