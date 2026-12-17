@@ -169,6 +169,7 @@ const TABS={
  cuentas:{i:"💳",n:"Cuentas",t:"Cuentas compartidas",s:"QRs y tarjetas de las tiendas",p:"Título (Mercadona, Carrefour…)"}
 };
 const CATS={amigos:"Amigos",importante:"Médico y trámites",familia:"Familia",pareja:"Nosotras",alba:"Alba",anna:"Anna",otros:"Otros"};
+const PICK=["amigos","familia","pareja","alba","anna"];
 const WHO={alba:"Alba",anna:"Anna",cualquiera:"Cualquiera"};
 const ZONES={frio:["❄️","Bolsa de frío"],congelado:["🧊","Bolsa de congelados"],seco:["🥫","Resto (sin bolsa de frío)"]};
 const VIEWS={lista:"Lista",semana:"Semana",mes:"Mes"};
@@ -188,7 +189,7 @@ function guess(s){
 }
 function zoneOf(x){return ZONES[x.bag]?x.bag:(guess(x.text)||"seco")}
 
-let tab="compra",view="lista",cat="amigos",who="cualquiera";
+let tab="compra",view="mes",cat="amigos",who="cualquiera";
 let items=[],sb=null,myId=null,channel=null;
 const today=new Date();
 let wkStart=mon(today),mo=new Date(today.getFullYear(),today.getMonth(),1),sel=iso(today);
@@ -196,6 +197,8 @@ const openSet=new Set();
 let lastSeen=0;
 try{lastSeen=+localStorage.getItem("seenTs")||0}catch(e){}
 if(!lastSeen){lastSeen=Date.now();try{localStorage.setItem("seenTs",lastSeen)}catch(e){}}
+let clearedTs=0;
+try{clearedTs=+localStorage.getItem("clearTs")||0}catch(e){}
 
 function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function mon(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x}
@@ -216,7 +219,7 @@ for(const k in TABS){
  if(++navN===2){const m=document.createElement("button");m.className="mid";m.innerHTML="<span>✉️<i>+</i></span>";m.setAttribute("aria-label","Enviar nota");m.onclick=()=>openComp();nav.appendChild(m)}
 }
 for(const k in VIEWS){const b=document.createElement("button");b.dataset.k=k;b.textContent=VIEWS[k];b.onclick=()=>{view=k;draw()};$("seg").appendChild(b)}
-for(const k in CATS){const b=document.createElement("button");b.type="button";b.className="cat";b.dataset.k=k;b.style.setProperty("--cc","var(--c-"+k+")");b.innerHTML="<i></i>"+CATS[k];b.onclick=()=>{cat=k;draw()};$("cats").appendChild(b)}
+for(const k of PICK){const b=document.createElement("button");b.type="button";b.className="cat";b.dataset.k=k;b.style.setProperty("--cc","var(--c-"+k+")");b.innerHTML="<i></i>"+CATS[k];b.onclick=()=>{cat=k;draw()};$("cats").appendChild(b)}
 for(const k in WHO){const b=document.createElement("button");b.type="button";b.className="cat";b.dataset.k=k;b.style.setProperty("--cc",k==="cualquiera"?"var(--acc2)":"var(--c-"+k+")");b.innerHTML="<i></i>"+WHO[k];b.onclick=()=>{who=k;draw()};$("whos").appendChild(b)}
 $("filt").add(new Option("Ver: todas las tiendas","todas"));
 SHOPS.forEach(s=>{$("shop").add(new Option(s,s));if(s!=="Cualquiera")$("filt").add(new Option("Ver: "+s,s))});
@@ -414,8 +417,13 @@ $("bell").onclick=()=>{
  const p=$("pnl");
  if(p.style.display==="block"){p.style.display="none";return}
  p.textContent="";
- const l=items.filter(x=>isOther(x)&&x.type!=="nota").sort((a,b)=>b.ts-a.ts).slice(0,10);
- const h=document.createElement("p");h.style.fontWeight="700";h.textContent="🔔 Novedades";p.appendChild(h);
+ const l=items.filter(x=>isOther(x)&&x.type!=="nota"&&x.ts>clearedTs).sort((a,b)=>b.ts-a.ts).slice(0,10);
+ const h=document.createElement("p");h.style.cssText="font-weight:700;display:flex;justify-content:space-between;align-items:center";
+ const ht=document.createElement("span");ht.textContent="🔔 Novedades";h.appendChild(ht);
+ if(l.length){const cb=document.createElement("button");cb.className="clear";cb.style.cssText="margin:0;font-size:13px";cb.textContent="Borrar todas";
+  cb.onclick=()=>{clearedTs=Date.now();lastSeen=clearedTs;try{localStorage.setItem("clearTs",clearedTs);localStorage.setItem("seenTs",lastSeen)}catch(e){}p.style.display="none";renderBell()};
+  h.appendChild(cb)}
+ p.appendChild(h);
  if(!l.length){const q=document.createElement("p");q.textContent="Aún no hay novedades";p.appendChild(q)}
  l.forEach(x=>{const q=document.createElement("p");q.textContent=(x.ts>lastSeen?"• ":"")+(TABS[x.type]||{n:""}).n+": "+x.text;p.appendChild(q)});
  const o=document.createElement("button");o.className="clear";o.textContent="Cerrar sesión";o.onclick=()=>sb.auth.signOut();p.appendChild(o);
